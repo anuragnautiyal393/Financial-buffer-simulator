@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head><title>Financial Simulator</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0"></script>
+
+
+  <style>
+    body{
+      font-family:Arial, sans-serif;
+      padding:30px;
+    }
+
+    input{
+      padding:8px;
+      margin:5px;
+      width:150px;
+    }
+    button{
+      padding: 8px 15px;
+      cursor:pointer;
+    }
+
+    #result{
+      margin-top:20px;
+      padding:15px;
+      border:1px solid #ccc;
+      border-radius:5px;
+    }
+
+
+  </style>
+
+</head>
+<body>
+  <h1>90-Day Financial Health Check</h1>
+
+  <div>
+    <label> Starting Balance:</label>
+    <input type="number" id="starting_balance">
+  </div>
+
+  <div>
+    <label>Monthly Income:</label>
+    <input type="number" id="income" >
+  </div>
+
+
+  <div>
+    <label>Daily Expenses:</label>
+    <input type="number" id="expenses" >
+  </div>
+
+  <div>
+    <label> Minimum Buffer:</label>
+    <input type="number" id="minimum_buffer">
+  </div>
+
+  <div>
+    <label>Simulation days:</label>
+    <input type="number" id="simulation_days">
+  </div>
+
+    <button onclick="runSimulation()">Simulate</button>
+  
+
+  <div id="result"></div>
+
+  <canvas id="balanceChart" width="600" height="300"></canvas>
+  
+  <script>
+    let balanceChart=null;
+    function runSimulation() {
+      fetch('/simulate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        
+          body: JSON.stringify({
+  starting_balance: document.getElementById("starting_balance").value ,
+  income: document.getElementById("income").value,
+  expenses: document.getElementById("expenses").value ,
+  minimum_buffer: document.getElementById("minimum_buffer").value ,
+  simulation_days: document.getElementById("simulation_days").value 
+})
+
+        })
+      
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('result').innerHTML = `
+          
+          <h3>Simulation Result</h3>
+          <p><strong>Final balance:</strong>
+            $ ${data.final_balance}</p>
+
+          <p><strong> Stress Days:</strong> ${
+              data.stressful_days}/${
+              data.simulation_days}
+              
+              </p>
+          
+          <p><strong>Verdict:</strong> ${
+              data.verdict}</p>
+              
+          <p><strong>Reason:</strong> ${
+                data.reason}</p>
+          
+        `;
+          console.log("New daily balance:",data.daily_balance);
+          
+          
+          const bufferArray = new Array(data.daily_balance.length).fill(data.buffer);
+          const ctx=
+          document.getElementById("balanceChart").getContext("2d");
+
+          if(balanceChart!=null){
+            balanceChart.destroy();
+          }
+
+          balanceChart=new Chart(ctx,{
+            type:"line",
+            data:{
+              labels:
+          data.daily_balance.map((_,i) => "Day "+ (i+1)),
+           datasets:[{
+            label:"Daily Balance",
+            data: data.daily_balance,
+            borderColor:"blue",
+            borderWidth:2,
+            fill:false
+           },
+           {
+            label:"Minimum Buffer",
+            data:bufferArray,
+            borderColor:"red",
+            borderWidth:2,
+            borderDash:[5,5],
+            fill:false
+           },
+          ]
+        
+            },
+            options:{
+              responsive:true
+            }
+          });
+        
+
+      // console.log(data);
+       });
+    }
+  </script>
+</body>
+</html>
+
+
+<!-- <h2>${data.verdict}: ₹${data.final_balance}</h2>
+          <p>Stress Days: ${data.stressful_days}/90</p>
+          <p>${data.reason}</p> -->
